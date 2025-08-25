@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { users } from "@/lib/data";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
 
 const navItems = [
@@ -63,15 +63,19 @@ export default function EmployeeLayout({
             </Button>
           </SheetTrigger>
           <SheetContent side="left">
-            <nav className="grid gap-6 text-lg font-medium">
-              <Link
-                href="#"
-                className="flex items-center gap-2 text-lg font-semibold"
-                onClick={() => setOpen(false)}
-              >
-                <Utensils className="h-6 w-6" />
-                <span>Feinkost Mild</span>
-              </Link>
+             <SheetHeader>
+                <SheetTitle>
+                  <Link
+                    href="#"
+                    className="flex items-center gap-2 text-lg font-semibold"
+                    onClick={() => setOpen(false)}
+                  >
+                    <Utensils className="h-6 w-6" />
+                    <span>Feinkost Mild</span>
+                  </Link>
+                </SheetTitle>
+              </SheetHeader>
+            <nav className="grid gap-6 text-lg font-medium mt-6">
               {navItems.map(({ href, label }) => (
                 <Link
                   key={label}
