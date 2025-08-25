@@ -5,10 +5,10 @@ import { subDays, format } from 'date-fns';
 const today = new Date();
 
 export const users: User[] = [
-  { id: '1', name: 'Admin Boss', email: 'admin@timewise.com', role: 'admin', requiredHours: 40, avatar: 'https://picsum.photos/id/1005/100/100' },
-  { id: '2', name: 'Alice Smith', email: 'alice@timewise.com', role: 'employee', requiredHours: 40, avatar: 'https://picsum.photos/id/1027/100/100' },
-  { id: '3', name: 'Bob Johnson', email: 'bob@timewise.com', role: 'employee', requiredHours: 35, avatar: 'https://picsum.photos/id/1011/100/100' },
-  { id: '4', name: 'Charlie Brown', email: 'charlie@timewise.com', role: 'employee', requiredHours: 40, avatar: 'https://picsum.photos/id/1012/100/100' },
+  { id: '1', name: 'Admin Boss', username: 'admin', password: 'password', role: 'admin', requiredHours: 40, avatar: 'https://picsum.photos/id/1005/100/100' },
+  { id: '2', name: 'Alice Smith', username: 'alice', password: 'password', role: 'employee', requiredHours: 160, avatar: 'https://picsum.photos/id/1027/100/100' },
+  { id: '3', name: 'Bob Johnson', username: 'bob', password: 'password', role: 'employee', requiredHours: 140, avatar: 'https://picsum.photos/id/1011/100/100' },
+  { id: '4', name: 'Charlie Brown', username: 'charlie', password: 'password', role: 'employee', requiredHours: 160, avatar: 'https://picsum.photos/id/1012/100/100' },
 ];
 
 export const workLogs: WorkLog[] = [

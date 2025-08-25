@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,15 +37,26 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+    DialogClose,
+  } from "@/components/ui/dialog"
 
 export default function ManageEmployeesPage() {
   const [users, setUsers] = useState<User[]>(initialUsers);
-  const [newUser, setNewUser] = useState({ name: "", email: "", requiredHours: "160" });
+  const [newUser, setNewUser] = useState({ name: "", username: "", password: "", requiredHours: "160" });
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const { toast } = useToast();
 
   const handleAddUser = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newUser.name || !newUser.email || !newUser.requiredHours) {
+    if (!newUser.name || !newUser.username || !newUser.password || !newUser.requiredHours) {
         toast({ title: "Error", description: "Please fill all fields.", variant: "destructive" });
         return;
     }
@@ -53,14 +64,15 @@ export default function ManageEmployeesPage() {
     const newEmployee: User = {
       id: `user-${Date.now()}`,
       name: newUser.name,
-      email: newUser.email,
+      username: newUser.username,
+      password: newUser.password,
       requiredHours: parseInt(newUser.requiredHours, 10),
       role: "employee",
       avatar: `https://picsum.photos/seed/${newUser.name}/100/100`,
     };
 
     setUsers([...users, newEmployee]);
-    setNewUser({ name: "", email: "", requiredHours: "160" });
+    setNewUser({ name: "", username: "", password: "", requiredHours: "160" });
     toast({ title: "Success", description: "Employee created successfully." });
   };
 
@@ -69,10 +81,18 @@ export default function ManageEmployeesPage() {
     toast({ title: "Success", description: "Employee deleted successfully.", variant: "destructive" });
   };
 
+  const handleEditUser = () => {
+    if (!editingUser) return;
+    
+    setUsers(users.map(u => u.id === editingUser.id ? editingUser : u));
+    toast({ title: "Success", description: "Employee updated successfully." });
+    setEditingUser(null);
+  }
+
   const employees = users.filter(user => user.role === 'employee');
 
   return (
-    <div className="grid gap-6 lg:grid-cols-1">
+    <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>Add New Employee</CardTitle>
@@ -92,13 +112,21 @@ export default function ManageEmployeesPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="username">Username</Label>
               <Input
-                id="email"
-                type="email"
-                placeholder="john.doe@example.com"
-                value={newUser.email}
-                onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                id="username"
+                placeholder="johndoe"
+                value={newUser.username}
+                onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={newUser.password}
+                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
               />
             </div>
             <div className="space-y-2">
@@ -129,7 +157,7 @@ export default function ManageEmployeesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Employee</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -143,11 +171,48 @@ export default function ManageEmployeesPage() {
                       </Avatar>
                       <div>
                         <p className="font-medium">{employee.name}</p>
-                        <p className="text-sm text-muted-foreground">{employee.email}</p>
+                        <p className="text-sm text-muted-foreground">@{employee.username}</p>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
+                    <Dialog onOpenChange={(open) => !open && setEditingUser(null)}>
+                        <DialogTrigger asChild>
+                            <Button variant="ghost" size="icon" onClick={() => setEditingUser({...employee})}>
+                                <Pencil className="h-4 w-4" />
+                            </Button>
+                        </DialogTrigger>
+                        {editingUser && editingUser.id === employee.id && (
+                             <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Edit Employee</DialogTitle>
+                                    <DialogDescription>Update the details for {editingUser.name}.</DialogDescription>
+                                </DialogHeader>
+                                <div className="grid gap-4 py-4">
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-name" className="text-right">Name</Label>
+                                        <Input id="edit-name" value={editingUser.name} onChange={(e) => setEditingUser({...editingUser, name: e.target.value})} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-hours" className="text-right">Hours</Label>
+                                        <Input id="edit-hours" type="number" value={editingUser.requiredHours} onChange={(e) => setEditingUser({...editingUser, requiredHours: parseInt(e.target.value, 10)})} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-password" className="text-right">Password</Label>
+                                        <Input id="edit-password" type="password" placeholder="New Password" onChange={(e) => setEditingUser({...editingUser, password: e.target.value})} className="col-span-3" />
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <DialogClose asChild>
+                                        <Button type="button" variant="secondary">Cancel</Button>
+                                    </DialogClose>
+                                    <DialogClose asChild>
+                                        <Button onClick={handleEditUser}>Save Changes</Button>
+                                    </DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        )}
+                    </Dialog>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">

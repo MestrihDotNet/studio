@@ -38,8 +38,8 @@ export default function AdminDashboard() {
             <TableHeader>
               <TableRow>
                 <TableHead>Employee</TableHead>
-                <TableHead className="hidden sm:table-cell">Email</TableHead>
-                <TableHead className="text-right">Weekly Hours Target</TableHead>
+                <TableHead className="hidden sm:table-cell">Username</TableHead>
+                <TableHead className="text-right">Monthly Hours Target</TableHead>
                 <TableHead><span className="sr-only">View</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
                       <span className="font-medium">{employee.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">{employee.email}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{employee.username}</TableCell>
                   <TableCell className="text-right">
                     <Badge variant="secondary">{employee.requiredHours} hrs</Badge>
                   </TableCell>
