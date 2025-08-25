@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Clock } from "lucide-react"
+import { Utensils } from "lucide-react"
 
 export default function LoginPage() {
   return (
@@ -19,19 +19,21 @@ export default function LoginPage() {
         <Card className="shadow-2xl">
           <CardHeader className="text-center p-4 sm:p-6">
             <div className="mb-4 flex justify-center">
-              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary">
-                <Clock className="h-7 w-7 sm:h-8 sm:w-8 text-primary-foreground" />
-              </div>
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/20">
+                      <Utensils className="h-7 w-7 text-primary" />
+                    </div>
+                </div>
             </div>
-            <CardTitle className="text-2xl sm:text-3xl font-bold">TimeWise</CardTitle>
+            <CardTitle className="text-2xl sm:text-3xl font-bold">Feinkost Mild</CardTitle>
             <CardDescription>
-              Your smart solution for work hour tracking.
+              Restaurant & Cafe Staff Hours
             </CardDescription>
           </CardHeader>
           <CardContent className="p-4 sm:p-6">
             <div className="space-y-4 text-center">
               <p className="text-xs sm:text-sm text-muted-foreground">
-                For demonstration purposes, please select a role to continue.
+                Please select a role to continue.
               </p>
               <div className="flex flex-col space-y-2">
                 <Button asChild className="flex-1" size="lg">

@@ -7,7 +7,7 @@ import {
   ListTodo,
   LayoutDashboard,
   LogOut,
-  Clock,
+  Utensils,
   Menu,
 } from "lucide-react";
 import { users } from "@/lib/data";
@@ -38,8 +38,8 @@ export default function EmployeeLayout({
             href="/employee/dashboard"
             className="flex items-center gap-2 text-lg font-semibold md:text-base"
           >
-            <Clock className="h-6 w-6" />
-            <span className="sr-only">TimeWise</span>
+            <Utensils className="h-6 w-6" />
+            <span className="">Feinkost Mild</span>
           </Link>
           {navItems.map(({ href, label }) => (
             <Link
@@ -69,8 +69,8 @@ export default function EmployeeLayout({
                 className="flex items-center gap-2 text-lg font-semibold"
                 onClick={() => setOpen(false)}
               >
-                <Clock className="h-6 w-6" />
-                <span>TimeWise</span>
+                <Utensils className="h-6 w-6" />
+                <span>Feinkost Mild</span>
               </Link>
               {navItems.map(({ href, label }) => (
                 <Link

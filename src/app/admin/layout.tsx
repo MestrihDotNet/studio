@@ -7,7 +7,7 @@ import {
   Users,
   LayoutDashboard,
   LogOut,
-  Clock,
+  Utensils,
   Menu,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,8 +35,8 @@ export default function AdminLayout({
             href="/admin/dashboard"
             className="flex items-center gap-2 text-lg font-semibold md:text-base"
           >
-            <Clock className="h-6 w-6" />
-            <span className="sr-only">TimeWise</span>
+            <Utensils className="h-6 w-6" />
+            <span className="">Feinkost Mild</span>
           </Link>
           {navItems.map(({ href, label }) => (
             <Link
@@ -66,8 +66,8 @@ export default function AdminLayout({
                 className="flex items-center gap-2 text-lg font-semibold"
                 onClick={() => setOpen(false)}
               >
-                <Clock className="h-6 w-6" />
-                <span>TimeWise Admin</span>
+                <Utensils className="h-6 w-6" />
+                <span>Feinkost Mild Admin</span>
               </Link>
               {navItems.map(({ href, label }) => (
                 <Link
