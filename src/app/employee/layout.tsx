@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ListTodo,
   LayoutDashboard,
@@ -13,7 +13,8 @@ import {
 import { users } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { User } from "@/lib/types";
 
 const navItems = [
     { href: "/employee/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -26,9 +27,29 @@ export default function EmployeeLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  // For demonstration, we'll use the first employee (Alice)
-  const employee = users.find(u => u.id === '2');
+  const router = useRouter();
+  const [employee, setEmployee] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const loggedInUserStr = localStorage.getItem("loggedInUser");
+    if (loggedInUserStr) {
+        const loggedInUser = JSON.parse(loggedInUserStr);
+        const currentUser = users.find(u => u.id === loggedInUser.id);
+        if(currentUser && currentUser.role === 'employee') {
+            setEmployee(currentUser);
+        } else {
+            router.push('/');
+        }
+    } else {
+        router.push('/');
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("loggedInUser");
+    router.push("/");
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -93,11 +114,9 @@ export default function EmployeeLayout({
             <div className="ml-auto flex-1 sm:flex-initial">
                  <p className="font-semibold text-right">Welcome, {employee?.name || 'Employee'}!</p>
             </div>
-            <Button asChild variant="ghost" size="icon">
-                <Link href="/">
-                    <LogOut className="h-5 w-5" />
-                    <span className="sr-only">Logout</span>
-                </Link>
+            <Button variant="ghost" size="icon" onClick={handleLogout}>
+                <LogOut className="h-5 w-5" />
+                <span className="sr-only">Logout</span>
             </Button>
         </div>
       </header>

@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
-import { WorkLog } from "@/lib/types";
+import { useState, useEffect } from "react";
+import { WorkLog, User } from "@/lib/types";
 import { users as initialUsers, workLogs as initialWorkLogs } from "@/lib/data";
 import {
   Card,
@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { calculateHours, cn } from "@/lib/utils";
-import { format, startOfYear, eachMonthOfInterval, parseISO, getDaysInMonth, endOfMonth } from 'date-fns';
+import { format, startOfYear, eachMonthOfInterval, parseISO, getDaysInMonth } from 'date-fns';
 import {
     ChartContainer,
     ChartTooltip,
@@ -25,6 +25,9 @@ import {
 } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 interface MonthlyAggregatedData {
   name: string;
@@ -66,21 +69,65 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export default function EmployeeDashboard() {
   const [workLogs, setWorkLogs] = useState<WorkLog[]>(initialWorkLogs);
-  const employee = initialUsers.find(u => u.id === '2'); // Hardcoded user for demo
+  const [employee, setEmployee] = useState<User | null>(null);
   const { toast } = useToast();
+  const router = useRouter();
   
   const [newLog, setNewLog] = useState({
     date: format(new Date(), 'yyyy-MM-dd'),
     startTime: '09:00',
     endTime: '17:00'
   });
+  
+  useEffect(() => {
+    const loggedInUserStr = localStorage.getItem("loggedInUser");
+    if (loggedInUserStr) {
+      const loggedInUser = JSON.parse(loggedInUserStr);
+      const currentUser = initialUsers.find(u => u.id === loggedInUser.id);
+      if (currentUser && currentUser.role === 'employee') {
+        setEmployee(currentUser);
+      } else {
+        router.push('/');
+      }
+    } else {
+      router.push('/');
+    }
+  }, [router]);
 
-  if (!employee) return <div>Employee not found</div>;
+  if (!employee) {
+    return (
+        <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
+            <Card className="lg:col-span-1">
+                <CardHeader>
+                    <Skeleton className="h-8 w-48" />
+                    <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                </CardContent>
+                <CardFooter>
+                    <Skeleton className="h-10 w-full" />
+                </CardFooter>
+            </Card>
+            <Card className="lg:col-span-2">
+                <CardHeader>
+                    <Skeleton className="h-8 w-48" />
+                    <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-80 w-full" />
+                </CardContent>
+            </Card>
+        </div>
+    );
+  }
   
   const employeeWorkLogs = workLogs.filter(log => log.userId === employee.id);
 
   const handleLogHours = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!employee) return;
     const newWorkLog: WorkLog = {
       id: `log-${Date.now()}`,
       userId: employee.id,
@@ -103,7 +150,9 @@ export default function EmployeeDashboard() {
             .map(day => new Date(month.getFullYear(), month.getMonth(), day))
             .filter(date => date.getDay() !== 0 && date.getDay() !== 6).length;
         
-        const requiredMonthlyHours = (employee.requiredHours / 5) * workingDays;
+        // This logic assumes requiredHours is monthly. Let's adjust if it's weekly.
+        // The data model says requiredHours is a number. Let's assume it's monthly.
+        const requiredMonthlyHours = employee.requiredHours;
         const balance = worked - requiredMonthlyHours;
 
         return {
@@ -116,7 +165,7 @@ export default function EmployeeDashboard() {
   }
 
   const monthlyData = getMonthlyData();
-  const currentMonthData = monthlyData[monthlyData.length-1];
+  const currentMonthData = monthlyData.find(d => d.name === format(now, 'MMM'));
 
   const chartConfig = {
       worked: { label: "Worked" },
@@ -173,7 +222,7 @@ export default function EmployeeDashboard() {
             <div className="flex justify-between items-start">
                 <div>
                     <CardTitle>Monthly Progress</CardTitle>
-                    <CardDescription>Your work hours for the year.</CardDescription>
+                    <CardDescription>Your work hours for the year. Required: {employee.requiredHours}h/month.</CardDescription>
                 </div>
                 {currentMonthData && (
                      <Badge variant={currentMonthData.balance >= 0 ? "default" : "destructive"} className={cn("text-sm", currentMonthData.balance >= 0 ? "bg-accent text-accent-foreground" : "")}>

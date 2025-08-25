@@ -35,7 +35,6 @@ import {
   isWithinInterval,
   parseISO,
   format,
-  getDaysInMonth,
 } from "date-fns";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -121,12 +120,8 @@ export default function EmployeeDetailsClient({
     return eachMonthOfInterval({ start: yearStart, end: now }).map(month => {
         const logsForMonth = workLogs.filter(log => format(parseISO(log.date), 'yyyy-MM') === format(month, 'yyyy-MM'));
         const worked = logsForMonth.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
-        const daysInMonth = getDaysInMonth(month);
-        const workingDays = Array.from({length: daysInMonth}, (_, i) => i + 1)
-            .map(day => new Date(month.getFullYear(), month.getMonth(), day))
-            .filter(date => date.getDay() !== 0 && date.getDay() !== 6).length;
         
-        const requiredMonthlyHours = (employee.requiredHours / 5) * workingDays;
+        const requiredMonthlyHours = employee.requiredHours;
         const balance = worked - requiredMonthlyHours;
 
         return {
@@ -190,10 +185,10 @@ export default function EmployeeDetailsClient({
           </Avatar>
           <div className="sm:ml-6">
             <CardTitle className="text-2xl">{employee.name}</CardTitle>
-            <CardDescription>{employee.email}</CardDescription>
+            <CardDescription>@{employee.username}</CardDescription>
             <div className="mt-2 flex flex-wrap gap-2">
                 <Badge variant="outline">
-                    Required: {employee.requiredHours} hours/week
+                    Required: {employee.requiredHours} hours/month
                 </Badge>
                 <Badge variant={totalBalance >= 0 ? "default" : "destructive"} className={totalBalance >= 0 ? "bg-accent text-accent-foreground" : ""}>
                     Hour Balance: {totalBalance.toFixed(2)}h
@@ -219,4 +214,3 @@ export default function EmployeeDetailsClient({
     </div>
   );
 }
-

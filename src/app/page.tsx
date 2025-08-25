@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Utensils, LogIn } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useToast } from "@/hooks/use-toast"
 import { users } from "@/lib/data"
@@ -25,11 +25,25 @@ export default function LoginPage() {
     const router = useRouter();
     const { toast } = useToast();
 
+    useEffect(() => {
+        const loggedInUser = localStorage.getItem("loggedInUser");
+        if (loggedInUser) {
+            const user = JSON.parse(loggedInUser);
+            if (user.role === 'admin') {
+                router.push('/admin/dashboard');
+            } else {
+                router.push('/employee/dashboard');
+            }
+        }
+    }, [router]);
+
+
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
         const user = users.find(u => u.username === username && u.password === password);
 
         if (user) {
+            localStorage.setItem("loggedInUser", JSON.stringify({ id: user.id, role: user.role }));
             if (user.role === 'admin') {
                 router.push('/admin/dashboard');
             } else {

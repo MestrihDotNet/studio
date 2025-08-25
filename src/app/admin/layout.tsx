@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Users,
   LayoutDashboard,
@@ -28,6 +28,12 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+
+  const handleLogout = () => {
+    localStorage.removeItem("loggedInUser");
+    router.push("/");
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -92,11 +98,9 @@ export default function AdminLayout({
             <div className="ml-auto flex-1 sm:flex-initial">
                 <p className="font-semibold text-right">Welcome, Admin!</p>
             </div>
-            <Button asChild variant="ghost" size="icon">
-                <Link href="/">
-                    <LogOut className="h-5 w-5" />
-                    <span className="sr-only">Logout</span>
-                </Link>
+            <Button variant="ghost" size="icon" onClick={handleLogout}>
+                <LogOut className="h-5 w-5" />
+                <span className="sr-only">Logout</span>
             </Button>
         </div>
       </header>

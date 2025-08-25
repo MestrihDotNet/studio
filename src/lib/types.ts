@@ -5,7 +5,7 @@ export interface User {
   username: string;
   password?: string; // Optional for security reasons on the client
   role: 'admin' | 'employee';
-  requiredHours: number;
+  requiredHours: number; // monthly
   avatar: string;
 }
 

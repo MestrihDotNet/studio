@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Todo, User } from "@/lib/types";
 import { todos as initialTodos, users } from "@/lib/data";
 import {
@@ -18,12 +18,30 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { format, parseISO } from "date-fns";
 import { Plus, Trash2 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { useRouter } from "next/navigation";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TodosPage() {
-  const employee = users.find(u => u.id === '2'); // Hardcoded user for demo
+  const [employee, setEmployee] = useState<User | null>(null);
   const [todos, setTodos] = useState<Todo[]>(initialTodos);
   const [newTask, setNewTask] = useState("");
   const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    const loggedInUserStr = localStorage.getItem("loggedInUser");
+    if (loggedInUserStr) {
+      const loggedInUser = JSON.parse(loggedInUserStr);
+      const currentUser = users.find(u => u.id === loggedInUser.id);
+      if (currentUser) {
+        setEmployee(currentUser);
+      } else {
+        router.push('/');
+      }
+    } else {
+      router.push('/');
+    }
+  }, [router]);
 
   const handleAddTask = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +77,25 @@ export default function TodosPage() {
   }
 
   const sortedTodos = todos.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+
+  if (!employee) {
+      return (
+          <Card>
+              <CardHeader>
+                  <Skeleton className="h-8 w-48" />
+                  <Skeleton className="h-4 w-64" />
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <Skeleton className="h-10 w-full" />
+                <div className="space-y-4">
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                </div>
+              </CardContent>
+          </Card>
+      )
+  }
 
   return (
     <Card>
