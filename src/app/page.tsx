@@ -14,26 +14,26 @@ import { Clock } from "lucide-react"
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 md:p-6">
+      <div className="w-full max-w-sm sm:max-w-md">
         <Card className="shadow-2xl">
-          <CardHeader className="text-center">
+          <CardHeader className="text-center p-4 sm:p-6">
             <div className="mb-4 flex justify-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary">
-                <Clock className="h-8 w-8 text-primary-foreground" />
+              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary">
+                <Clock className="h-7 w-7 sm:h-8 sm:w-8 text-primary-foreground" />
               </div>
             </div>
-            <CardTitle className="text-3xl font-bold">TimeWise</CardTitle>
+            <CardTitle className="text-2xl sm:text-3xl font-bold">TimeWise</CardTitle>
             <CardDescription>
               Your smart solution for work hour tracking.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4 sm:p-6">
             <div className="space-y-4 text-center">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 For demonstration purposes, please select a role to continue.
               </p>
-              <div className="flex flex-col space-y-2 sm:flex-row sm:space-y-0 sm:space-x-2">
+              <div className="flex flex-col space-y-2">
                 <Button asChild className="flex-1" size="lg">
                   <Link href="/admin/dashboard">Login as Admin</Link>
                 </Button>
