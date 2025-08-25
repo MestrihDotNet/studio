@@ -22,7 +22,7 @@ import {
     ChartTooltip,
     ChartTooltipContent,
 } from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import { calculateHours } from "@/lib/utils";
 import {
   startOfWeek,
@@ -43,7 +43,6 @@ import { ArrowLeft } from "lucide-react";
 interface AggregatedData {
   name: string;
   worked: number;
-  required: number;
 }
 
 export default function EmployeeDetailsClient({
@@ -63,7 +62,6 @@ export default function EmployeeDetailsClient({
         return {
             name: format(day, 'EEE'),
             worked: worked,
-            required: employee.requiredHours / 5,
         }
     });
   }
@@ -77,7 +75,6 @@ export default function EmployeeDetailsClient({
         return {
             name: `W${getWeek(week)}`,
             worked,
-            required: employee.requiredHours
         }
     });
   }
@@ -90,14 +87,12 @@ export default function EmployeeDetailsClient({
         return {
             name: format(month, 'MMM'),
             worked,
-            required: employee.requiredHours * 4
         }
     });
   }
 
   const chartConfig = {
       worked: { label: "Worked", color: "hsl(var(--primary))" },
-      required: { label: "Required", color: "hsl(var(--accent))" },
   }
 
   const renderChart = (data: AggregatedData[]) => (
@@ -108,7 +103,6 @@ export default function EmployeeDetailsClient({
         <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
         <ChartTooltip content={<ChartTooltipContent />} />
         <Bar dataKey="worked" fill="var(--color-worked)" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="required" fill="var(--color-required)" radius={[4, 4, 0, 0]} />
         </BarChart>
     </ChartContainer>
   );

@@ -17,20 +17,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { calculateHours } from "@/lib/utils";
-import { format, startOfWeek, parseISO, isWithinInterval, eachDayOfInterval } from 'date-fns';
+import { format, startOfWeek, parseISO, isWithinInterval, eachDayOfInterval, startOfMonth, eachWeekOfInterval, getWeek, startOfYear, eachMonthOfInterval } from 'date-fns';
 import {
     ChartContainer,
     ChartTooltip,
     ChartTooltipContent,
 } from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface AggregatedData {
   name: string;
   worked: number;
-  required: number;
 }
 
 export default function EmployeeDashboard() {
@@ -65,24 +65,46 @@ export default function EmployeeDashboard() {
   const hoursThisWeek = logsThisWeek.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
   const weeklyProgress = (hoursThisWeek / employee.requiredHours) * 100;
 
-  const dailyData = useMemo(() => {
-    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
-    return eachDayOfInterval({ start: weekStart, end: now }).map(day => {
-        const logsForDay = employeeWorkLogs.filter(log => format(parseISO(log.date), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
-        const worked = logsForDay.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
+  const getWeeklyData = (): AggregatedData[] => {
+    const monthStart = startOfMonth(now);
+    return eachWeekOfInterval({ start: monthStart, end: now }, { weekStartsOn: 1 }).map((week) => {
+        const weekEnd = new Date(week.getTime() + 6 * 24 * 60 * 60 * 1000);
+        const logsForWeek = employeeWorkLogs.filter(log => isWithinInterval(parseISO(log.date), { start: week, end: weekEnd }));
+        const worked = logsForWeek.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
         return {
-            name: format(day, 'EEE'),
-            worked: worked,
-            required: employee.requiredHours / 5,
+            name: `W${getWeek(week)}`,
+            worked,
         }
     });
-  }, [employeeWorkLogs, now, employee.requiredHours]);
+  }
+
+  const getMonthlyData = (): AggregatedData[] => {
+    const yearStart = startOfYear(now);
+    return eachMonthOfInterval({ start: yearStart, end: now }).map(month => {
+        const logsForMonth = employeeWorkLogs.filter(log => format(parseISO(log.date), 'yyyy-MM') === format(month, 'yyyy-MM'));
+        const worked = logsForMonth.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
+        return {
+            name: format(month, 'MMM'),
+            worked,
+        }
+    });
+  }
 
   const chartConfig = {
     worked: { label: "Worked", color: "hsl(var(--primary))" },
-    required: { label: "Required", color: "hsl(var(--accent))" },
   }
 
+  const renderChart = (data: AggregatedData[]) => (
+    <ChartContainer config={chartConfig} className="h-64 w-full">
+      <BarChart accessibilityLayer data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+        <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
+        <ChartTooltip content={<ChartTooltipContent />} />
+        <Bar dataKey="worked" fill="var(--color-worked)" name="Hours Worked" radius={[4, 4, 0, 0]} />
+      </BarChart>
+    </ChartContainer>
+  );
 
   return (
     <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
@@ -129,16 +151,18 @@ export default function EmployeeDashboard() {
                 </div>
                 <Progress value={weeklyProgress} className="h-3" />
             </div>
-            <ChartContainer config={chartConfig} className="h-64 w-full">
-                <BarChart accessibilityLayer data={dailyData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar dataKey="worked" fill="var(--color-worked)" name="Hours Worked" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="required" fill="var(--color-required)" name="Hours Required" radius={[4, 4, 0, 0]} />
-                </BarChart>
-            </ChartContainer>
+             <Tabs defaultValue="weekly" className="w-full">
+                <TabsList>
+                    <TabsTrigger value="weekly">Weekly</TabsTrigger>
+                    <TabsTrigger value="monthly">Monthly</TabsTrigger>
+                </TabsList>
+                <TabsContent value="weekly" className="pt-2">
+                    {renderChart(getWeeklyData())}
+                </TabsContent>
+                <TabsContent value="monthly" className="pt-2">
+                    {renderChart(getMonthlyData())}
+                </TabsContent>
+            </Tabs>
         </CardContent>
       </Card>
     </div>
