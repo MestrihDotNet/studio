@@ -4,23 +4,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  SidebarTrigger,
-  SidebarInset,
-} from "@/components/ui/sidebar";
-import {
   Users,
   LayoutDashboard,
   LogOut,
   Clock,
+  Menu,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useState } from "react";
+
+const navItems = [
+    { href: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/admin/manage-employees", icon: Users, label: "Manage Employees" },
+];
 
 export default function AdminLayout({
   children,
@@ -28,69 +25,78 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex items-center gap-2 p-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-              <Clock className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-              <h2 className="font-bold text-lg">TimeWise</h2>
-              <p className="text-xs text-muted-foreground">Admin Panel</p>
-            </div>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname.startsWith("/admin/dashboard")}
-                tooltip="Dashboard"
+    <div className="flex min-h-screen w-full flex-col">
+      <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-50">
+        <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+          <Link
+            href="/admin/dashboard"
+            className="flex items-center gap-2 text-lg font-semibold md:text-base"
+          >
+            <Clock className="h-6 w-6" />
+            <span className="sr-only">TimeWise</span>
+          </Link>
+          {navItems.map(({ href, label }) => (
+            <Link
+              key={label}
+              href={href}
+              className={`transition-colors hover:text-foreground ${pathname.startsWith(href) ? 'text-foreground' : 'text-muted-foreground'}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0 md:hidden"
+            >
+              <Menu className="h-5 w-5" />
+              <span className="sr-only">Toggle navigation menu</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left">
+            <nav className="grid gap-6 text-lg font-medium">
+              <Link
+                href="#"
+                className="flex items-center gap-2 text-lg font-semibold"
+                onClick={() => setOpen(false)}
               >
-                <Link href="/admin/dashboard">
-                  <LayoutDashboard />
-                  <span>Dashboard</span>
+                <Clock className="h-6 w-6" />
+                <span>TimeWise Admin</span>
+              </Link>
+              {navItems.map(({ href, label }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className={`transition-colors hover:text-foreground ${pathname.startsWith(href) ? 'text-foreground' : 'text-muted-foreground'}`}
+                >
+                  {label}
                 </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === "/admin/manage-employees"}
-                tooltip="Manage Employees"
-              >
-                <Link href="/admin/manage-employees">
-                  <Users />
-                  <span>Manage Employees</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Logout">
+              ))}
+            </nav>
+          </SheetContent>
+        </Sheet>
+        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+            <div className="ml-auto flex-1 sm:flex-initial">
+                <p className="font-semibold text-right">Welcome, Admin!</p>
+            </div>
+            <Button asChild variant="ghost" size="icon">
                 <Link href="/">
-                  <LogOut />
-                  <span>Logout</span>
+                    <LogOut className="h-5 w-5" />
+                    <span className="sr-only">Logout</span>
                 </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset>
-        <header className="flex h-14 items-center justify-between border-b bg-card px-4 md:justify-end">
-          <SidebarTrigger className="md:hidden" />
-          <p className="font-semibold">Welcome, Admin!</p>
-        </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+            </Button>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        {children}
+      </main>
+    </div>
   );
 }

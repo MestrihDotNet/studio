@@ -4,24 +4,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  SidebarTrigger,
-  SidebarInset,
-} from "@/components/ui/sidebar";
-import {
   ListTodo,
   LayoutDashboard,
   LogOut,
   Clock,
+  Menu,
 } from "lucide-react";
 import { users } from "@/lib/data";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useState } from "react";
+
+const navItems = [
+    { href: "/employee/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/employee/todos", icon: ListTodo, label: "Daily To-Dos" },
+];
 
 export default function EmployeeLayout({
   children,
@@ -31,69 +28,78 @@ export default function EmployeeLayout({
   const pathname = usePathname();
   // For demonstration, we'll use the first employee (Alice)
   const employee = users.find(u => u.id === '2');
+  const [open, setOpen] = useState(false);
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex items-center gap-2 p-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-              <Clock className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-              <h2 className="font-bold text-lg">TimeWise</h2>
-              <p className="text-xs text-muted-foreground">Employee Panel</p>
-            </div>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === "/employee/dashboard"}
-                tooltip="Dashboard"
+    <div className="flex min-h-screen w-full flex-col">
+      <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-50">
+        <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+          <Link
+            href="/employee/dashboard"
+            className="flex items-center gap-2 text-lg font-semibold md:text-base"
+          >
+            <Clock className="h-6 w-6" />
+            <span className="sr-only">TimeWise</span>
+          </Link>
+          {navItems.map(({ href, label }) => (
+            <Link
+              key={label}
+              href={href}
+              className={`transition-colors hover:text-foreground ${pathname === href ? 'text-foreground' : 'text-muted-foreground'}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0 md:hidden"
+            >
+              <Menu className="h-5 w-5" />
+              <span className="sr-only">Toggle navigation menu</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left">
+            <nav className="grid gap-6 text-lg font-medium">
+              <Link
+                href="#"
+                className="flex items-center gap-2 text-lg font-semibold"
+                onClick={() => setOpen(false)}
               >
-                <Link href="/employee/dashboard">
-                  <LayoutDashboard />
-                  <span>Dashboard</span>
+                <Clock className="h-6 w-6" />
+                <span>TimeWise</span>
+              </Link>
+              {navItems.map(({ href, label }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className={`transition-colors hover:text-foreground ${pathname === href ? 'text-foreground' : 'text-muted-foreground'}`}
+                >
+                  {label}
                 </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === "/employee/todos"}
-                tooltip="Daily To-Dos"
-              >
-                <Link href="/employee/todos">
-                  <ListTodo />
-                  <span>Daily To-Dos</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Logout">
+              ))}
+            </nav>
+          </SheetContent>
+        </Sheet>
+        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+            <div className="ml-auto flex-1 sm:flex-initial">
+                 <p className="font-semibold text-right">Welcome, {employee?.name || 'Employee'}!</p>
+            </div>
+            <Button asChild variant="ghost" size="icon">
                 <Link href="/">
-                  <LogOut />
-                  <span>Logout</span>
+                    <LogOut className="h-5 w-5" />
+                    <span className="sr-only">Logout</span>
                 </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset>
-        <header className="flex h-14 items-center justify-between border-b bg-card px-4 md:justify-end">
-          <SidebarTrigger className="md:hidden" />
-          <p className="font-semibold">Welcome, {employee?.name || 'Employee'}!</p>
-        </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+            </Button>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        {children}
+      </main>
+    </div>
   );
 }
