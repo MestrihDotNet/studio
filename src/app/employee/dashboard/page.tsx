@@ -1,0 +1,146 @@
+
+"use client";
+
+import { useState, useMemo } from "react";
+import { WorkLog } from "@/lib/types";
+import { users as initialUsers, workLogs as initialWorkLogs } from "@/lib/data";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { calculateHours } from "@/lib/utils";
+import { format, startOfWeek, parseISO, isWithinInterval, eachDayOfInterval } from 'date-fns';
+import {
+    ChartContainer,
+    ChartTooltip,
+    ChartTooltipContent,
+} from "@/components/ui/chart";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+
+interface AggregatedData {
+  name: string;
+  worked: number;
+  required: number;
+}
+
+export default function EmployeeDashboard() {
+  const [workLogs, setWorkLogs] = useState<WorkLog[]>(initialWorkLogs);
+  const employee = initialUsers.find(u => u.id === '2'); // Hardcoded user for demo
+  const { toast } = useToast();
+  
+  const [newLog, setNewLog] = useState({
+    date: format(new Date(), 'yyyy-MM-dd'),
+    startTime: '09:00',
+    endTime: '17:00'
+  });
+
+  if (!employee) return <div>Employee not found</div>;
+  
+  const employeeWorkLogs = workLogs.filter(log => log.userId === employee.id);
+
+  const handleLogHours = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newWorkLog: WorkLog = {
+      id: `log-${Date.now()}`,
+      userId: employee.id,
+      ...newLog,
+    };
+    setWorkLogs([newWorkLog, ...workLogs]);
+    toast({ title: "Success", description: "Your hours have been logged."});
+  };
+
+  const now = new Date();
+  const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+  const logsThisWeek = employeeWorkLogs.filter(log => isWithinInterval(parseISO(log.date), { start: weekStart, end: now }));
+  const hoursThisWeek = logsThisWeek.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
+  const weeklyProgress = (hoursThisWeek / employee.requiredHours) * 100;
+
+  const dailyData = useMemo(() => {
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+    return eachDayOfInterval({ start: weekStart, end: now }).map(day => {
+        const logsForDay = employeeWorkLogs.filter(log => format(parseISO(log.date), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
+        const worked = logsForDay.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
+        return {
+            name: format(day, 'EEE'),
+            worked: worked,
+            required: employee.requiredHours / 5,
+        }
+    });
+  }, [employeeWorkLogs, now, employee.requiredHours]);
+
+  const chartConfig = {
+    worked: { label: "Worked", color: "hsl(var(--primary))" },
+    required: { label: "Required", color: "hsl(var(--accent))" },
+  }
+
+
+  return (
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Card className="lg:col-span-1">
+        <CardHeader>
+          <CardTitle>Log Your Hours</CardTitle>
+          <CardDescription>Enter your start and end time for a workday.</CardDescription>
+        </CardHeader>
+        <form onSubmit={handleLogHours}>
+            <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="date">Date</Label>
+                    <Input id="date" type="date" value={newLog.date} onChange={e => setNewLog({...newLog, date: e.target.value})} />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="start-time">Start Time</Label>
+                        <Input id="start-time" type="time" value={newLog.startTime} onChange={e => setNewLog({...newLog, startTime: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="end-time">End Time</Label>
+                        <Input id="end-time" type="time" value={newLog.endTime} onChange={e => setNewLog({...newLog, endTime: e.target.value})} />
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter>
+                <Button type="submit" className="w-full">Submit Hours</Button>
+            </CardFooter>
+        </form>
+      </Card>
+      
+      <Card className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Weekly Progress</CardTitle>
+          <CardDescription>Your work hours for the current week.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="space-y-2">
+                <div className="flex justify-between font-medium text-sm">
+                    <span>{hoursThisWeek.toFixed(1)} / {employee.requiredHours} hours</span>
+                    <Badge variant={weeklyProgress >= 100 ? "default" : "secondary"} className={weeklyProgress >= 100 ? "bg-accent text-accent-foreground" : ""}>
+                        {weeklyProgress >= 100 ? "Target Met" : "In Progress"}
+                    </Badge>
+                </div>
+                <Progress value={weeklyProgress} className="h-3" />
+            </div>
+            <ChartContainer config={chartConfig} className="h-64 w-full">
+                <BarChart accessibilityLayer data={dailyData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="worked" fill="var(--color-worked)" name="Hours Worked" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="required" fill="var(--color-required)" name="Hours Required" radius={[4, 4, 0, 0]} />
+                </BarChart>
+            </ChartContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
