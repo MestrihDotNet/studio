@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { calculateHours } from "@/lib/utils";
+import { calculateHours, cn } from "@/lib/utils";
 import { format, startOfWeek, parseISO, isWithinInterval, eachDayOfInterval, startOfMonth, eachWeekOfInterval, getWeek, startOfYear, eachMonthOfInterval } from 'date-fns';
 import {
     ChartContainer,
@@ -64,6 +64,7 @@ export default function EmployeeDashboard() {
   const logsThisWeek = employeeWorkLogs.filter(log => isWithinInterval(parseISO(log.date), { start: weekStart, end: now }));
   const hoursThisWeek = logsThisWeek.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
   const weeklyProgress = (hoursThisWeek / employee.requiredHours) * 100;
+  const weeklyBalance = hoursThisWeek - employee.requiredHours;
 
   const getWeeklyData = (): AggregatedData[] => {
     const monthStart = startOfMonth(now);
@@ -91,7 +92,7 @@ export default function EmployeeDashboard() {
   }
 
   const chartConfig = {
-    worked: { label: "Worked", color: "hsl(var(--primary))" },
+    worked: { label: "Worked", color: weeklyBalance >= 0 ? "hsl(var(--accent))" : "hsl(var(--destructive))" },
   }
 
   const renderChart = (data: AggregatedData[]) => (
@@ -145,11 +146,11 @@ export default function EmployeeDashboard() {
             <div className="space-y-2">
                 <div className="flex justify-between font-medium text-sm">
                     <span>{hoursThisWeek.toFixed(1)} / {employee.requiredHours} hours</span>
-                    <Badge variant={weeklyProgress >= 100 ? "default" : "secondary"} className={weeklyProgress >= 100 ? "bg-accent text-accent-foreground" : ""}>
-                        {weeklyProgress >= 100 ? "Target Met" : "In Progress"}
+                    <Badge variant={weeklyBalance >= 0 ? "default" : "destructive"} className={weeklyBalance >= 0 ? "bg-accent text-accent-foreground" : ""}>
+                       Weekly Balance: {weeklyBalance.toFixed(2)}h
                     </Badge>
                 </div>
-                <Progress value={weeklyProgress} className="h-3" />
+                <Progress value={weeklyProgress} className={cn("h-3", weeklyBalance >= 0 ? "[&>div]:bg-accent" : "[&>div]:bg-destructive" )} />
             </div>
              <Tabs defaultValue="weekly" className="w-full">
                 <TabsList>
