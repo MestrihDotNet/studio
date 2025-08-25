@@ -40,7 +40,7 @@ import {
 
 export default function ManageEmployeesPage() {
   const [users, setUsers] = useState<User[]>(initialUsers);
-  const [newUser, setNewUser] = useState({ name: "", email: "", requiredHours: "40" });
+  const [newUser, setNewUser] = useState({ name: "", email: "", requiredHours: "160" });
   const { toast } = useToast();
 
   const handleAddUser = (e: React.FormEvent) => {
@@ -60,7 +60,7 @@ export default function ManageEmployeesPage() {
     };
 
     setUsers([...users, newEmployee]);
-    setNewUser({ name: "", email: "", requiredHours: "40" });
+    setNewUser({ name: "", email: "", requiredHours: "160" });
     toast({ title: "Success", description: "Employee created successfully." });
   };
 
@@ -72,8 +72,8 @@ export default function ManageEmployeesPage() {
   const employees = users.filter(user => user.role === 'employee');
 
   return (
-    <div className="grid gap-6 lg:grid-cols-1 xl:grid-cols-3">
-      <Card className="xl:col-span-1">
+    <div className="grid gap-6 lg:grid-cols-1">
+      <Card>
         <CardHeader>
           <CardTitle>Add New Employee</CardTitle>
           <CardDescription>
@@ -102,11 +102,11 @@ export default function ManageEmployeesPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="hours">Required Weekly Hours</Label>
+              <Label htmlFor="hours">Required Monthly Hours</Label>
               <Input
                 id="hours"
                 type="number"
-                placeholder="40"
+                placeholder="160"
                 value={newUser.requiredHours}
                 onChange={(e) => setNewUser({ ...newUser, requiredHours: e.target.value })}
               />
@@ -117,7 +117,7 @@ export default function ManageEmployeesPage() {
           </CardFooter>
         </form>
       </Card>
-      <Card className="lg:col-span-1 xl:col-span-2">
+      <Card>
         <CardHeader>
           <CardTitle>Employee List</CardTitle>
           <CardDescription>
