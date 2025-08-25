@@ -1,0 +1,21 @@
+{
+    "name": "Feinkost Mild",
+    "short_name": "TimeWise",
+    "description": "An app to monitor work hours for restaurant staff.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#F3F4F6",
+    "theme_color": "#3B82F6",
+    "icons": [
+        {
+            "src": "/icons/icon-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/icons/icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

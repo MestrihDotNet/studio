@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 export const metadata: Metadata = {
   title: 'Feinkost Mild',
   description: 'An app to monitor work hours for restaurant staff.',
+  manifest: '/manifest.webmanifest',
 };
 
 export default function RootLayout({
