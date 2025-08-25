@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { WorkLog } from "@/lib/types";
 import { users as initialUsers, workLogs as initialWorkLogs } from "@/lib/data";
 import {
@@ -17,21 +17,52 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { calculateHours, cn } from "@/lib/utils";
-import { format, startOfWeek, parseISO, isWithinInterval, eachDayOfInterval, startOfMonth, eachWeekOfInterval, getWeek, startOfYear, eachMonthOfInterval } from 'date-fns';
+import { format, startOfYear, eachMonthOfInterval, parseISO, getDaysInMonth, endOfMonth } from 'date-fns';
 import {
     ChartContainer,
     ChartTooltip,
     ChartTooltipContent,
 } from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-interface AggregatedData {
+interface MonthlyAggregatedData {
   name: string;
   worked: number;
+  balance: number;
+  required: number;
 }
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      return (
+        <div className="rounded-lg border bg-background p-2 shadow-sm">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col space-y-1">
+              <span className="text-[0.70rem] uppercase text-muted-foreground">
+                {label}
+              </span>
+              <span className="font-bold text-muted-foreground">
+                {data.worked.toFixed(2)}h / {data.required.toFixed(2)}h
+              </span>
+            </div>
+            <div className="flex flex-col space-y-1">
+              <span className="text-[0.70rem] uppercase text-muted-foreground">
+                Balance
+              </span>
+               <span className={`font-bold ${data.balance >= 0 ? 'text-accent-foreground' : 'text-destructive'}`}>
+                {data.balance.toFixed(2)}h
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  
+    return null;
+  };
+
 
 export default function EmployeeDashboard() {
   const [workLogs, setWorkLogs] = useState<WorkLog[]>(initialWorkLogs);
@@ -60,52 +91,52 @@ export default function EmployeeDashboard() {
   };
 
   const now = new Date();
-  const weekStart = startOfWeek(now, { weekStartsOn: 1 });
-  const logsThisWeek = employeeWorkLogs.filter(log => isWithinInterval(parseISO(log.date), { start: weekStart, end: now }));
-  const hoursThisWeek = logsThisWeek.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
-  const weeklyProgress = (hoursThisWeek / employee.requiredHours) * 100;
-  const weeklyBalance = hoursThisWeek - employee.requiredHours;
 
-  const getWeeklyData = (): AggregatedData[] => {
-    const monthStart = startOfMonth(now);
-    return eachWeekOfInterval({ start: monthStart, end: now }, { weekStartsOn: 1 }).map((week) => {
-        const weekEnd = new Date(week.getTime() + 6 * 24 * 60 * 60 * 1000);
-        const logsForWeek = employeeWorkLogs.filter(log => isWithinInterval(parseISO(log.date), { start: week, end: weekEnd }));
-        const worked = logsForWeek.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
-        return {
-            name: `W${getWeek(week)}`,
-            worked,
-        }
-    });
-  }
-
-  const getMonthlyData = (): AggregatedData[] => {
+  const getMonthlyData = (): MonthlyAggregatedData[] => {
     const yearStart = startOfYear(now);
     return eachMonthOfInterval({ start: yearStart, end: now }).map(month => {
         const logsForMonth = employeeWorkLogs.filter(log => format(parseISO(log.date), 'yyyy-MM') === format(month, 'yyyy-MM'));
         const worked = logsForMonth.reduce((acc, log) => acc + calculateHours(log.startTime, log.endTime), 0);
+        
+        const daysInMonth = getDaysInMonth(month);
+        const workingDays = Array.from({length: daysInMonth}, (_, i) => i + 1)
+            .map(day => new Date(month.getFullYear(), month.getMonth(), day))
+            .filter(date => date.getDay() !== 0 && date.getDay() !== 6).length;
+        
+        const requiredMonthlyHours = (employee.requiredHours / 5) * workingDays;
+        const balance = worked - requiredMonthlyHours;
+
         return {
             name: format(month, 'MMM'),
             worked,
+            balance,
+            required: requiredMonthlyHours,
         }
     });
   }
 
+  const monthlyData = getMonthlyData();
+  const currentMonthData = monthlyData[monthlyData.length-1];
+
   const chartConfig = {
-    worked: { label: "Worked", color: weeklyBalance >= 0 ? "hsl(var(--accent))" : "hsl(var(--destructive))" },
+      worked: { label: "Worked" },
   }
 
-  const renderChart = (data: AggregatedData[]) => (
-    <ChartContainer config={chartConfig} className="h-64 w-full">
-      <BarChart accessibilityLayer data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
-        <ChartTooltip content={<ChartTooltipContent />} />
-        <Bar dataKey="worked" fill="var(--color-worked)" name="Hours Worked" radius={[4, 4, 0, 0]} />
-      </BarChart>
+  const renderMonthlyChart = (data: MonthlyAggregatedData[]) => (
+    <ChartContainer config={chartConfig} className="h-80 w-full">
+        <BarChart accessibilityLayer data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+            <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
+            <ChartTooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
+            <Bar dataKey="worked" radius={[4, 4, 0, 0]}>
+                {data.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.balance >= 0 ? 'hsl(var(--accent))' : 'hsl(var(--destructive))'} />
+                ))}
+            </Bar>
+        </BarChart>
     </ChartContainer>
-  );
+    );
 
   return (
     <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
@@ -139,31 +170,20 @@ export default function EmployeeDashboard() {
       
       <Card className="lg:col-span-2">
         <CardHeader>
-          <CardTitle>Weekly Progress</CardTitle>
-          <CardDescription>Your work hours for the current week.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle>Monthly Progress</CardTitle>
+                    <CardDescription>Your work hours for the year.</CardDescription>
+                </div>
+                {currentMonthData && (
+                     <Badge variant={currentMonthData.balance >= 0 ? "default" : "destructive"} className={cn("text-sm", currentMonthData.balance >= 0 ? "bg-accent text-accent-foreground" : "")}>
+                       {format(new Date(), 'MMMM')} Balance: {currentMonthData.balance.toFixed(2)}h
+                    </Badge>
+                )}
+            </div>
         </CardHeader>
         <CardContent className="space-y-4">
-            <div className="space-y-2">
-                <div className="flex justify-between font-medium text-sm">
-                    <span>{hoursThisWeek.toFixed(1)} / {employee.requiredHours} hours</span>
-                    <Badge variant={weeklyBalance >= 0 ? "default" : "destructive"} className={weeklyBalance >= 0 ? "bg-accent text-accent-foreground" : ""}>
-                       Weekly Balance: {weeklyBalance.toFixed(2)}h
-                    </Badge>
-                </div>
-                <Progress value={weeklyProgress} className={cn("h-3", weeklyBalance >= 0 ? "[&>div]:bg-accent" : "[&>div]:bg-destructive" )} />
-            </div>
-             <Tabs defaultValue="weekly" className="w-full">
-                <TabsList>
-                    <TabsTrigger value="weekly">Weekly</TabsTrigger>
-                    <TabsTrigger value="monthly">Monthly</TabsTrigger>
-                </TabsList>
-                <TabsContent value="weekly" className="pt-2">
-                    {renderChart(getWeeklyData())}
-                </TabsContent>
-                <TabsContent value="monthly" className="pt-2">
-                    {renderChart(getMonthlyData())}
-                </TabsContent>
-            </Tabs>
+            {renderMonthlyChart(monthlyData)}
         </CardContent>
       </Card>
     </div>
