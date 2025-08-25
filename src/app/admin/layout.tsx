@@ -9,6 +9,7 @@ import {
   LogOut,
   Utensils,
   Menu,
+  ListTodo,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -17,6 +18,7 @@ import { useState } from "react";
 const navItems = [
     { href: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/admin/manage-employees", icon: Users, label: "Manage Employees" },
+    { href: "/admin/todos", icon: ListTodo, label: "Daily To-Dos" },
 ];
 
 export default function AdminLayout({
